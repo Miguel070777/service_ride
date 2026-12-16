@@ -1,0 +1,56 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "@/types/database";
+import { getSupabaseEnvironment } from "@/lib/supabase/config";
+
+export async function updateSession(request: NextRequest): Promise<NextResponse> {
+  const environment = getSupabaseEnvironment();
+  if (!environment) {
+    return NextResponse.next({ request });
+  }
+
+  let response = NextResponse.next({ request });
+  const supabase = createServerClient<Database>(
+    environment.url,
+    environment.publishableKey,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet, headers) {
+          cookiesToSet.forEach(({ name, value }) => {
+            request.cookies.set(name, value);
+          });
+
+          response = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+          Object.entries(headers).forEach(([name, value]) => {
+            response.headers.set(name, value);
+          });
+        },
+      },
+    },
+  );
+
+  const { data, error } = await supabase.auth.getClaims();
+  const hasVerifiedUser = !error && Boolean(data?.claims?.sub);
+  const pathname = request.nextUrl.pathname;
+  const isProtectedRoute =
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/onboarding" ||
+    pathname.startsWith("/onboarding/");
+
+  if (!hasVerifiedUser && isProtectedRoute) {
+    const signInUrl = request.nextUrl.clone();
+    signInUrl.pathname = "/auth";
+    signInUrl.search = "";
+    signInUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(signInUrl);
+  }
+
+  return response;
+}
