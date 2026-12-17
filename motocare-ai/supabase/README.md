@@ -45,3 +45,7 @@ Las claves y las credenciales de los usuarios nunca se guardan en la tabla de mo
 5. En Supabase → Authentication → URL Configuration, establece como Site URL el dominio de producción de Vercel y agrega `https://tu-dominio.vercel.app/auth/callback` como Redirect URL. Configura los dominios Preview si vas a probar enlaces de confirmación en ellos.
 
 El endpoint PDF limita las cargas a 4 MB para permanecer debajo del máximo estándar de 4.5 MB de Vercel Functions. La app y el dashboard se despliegan también sin `GEMINI_API_KEY`; en ese caso, solo la lectura de manuales queda desactivada.
+
+## Desplegar este repositorio en Vercel
+
+Si el repositorio Git contiene MotoCare dentro de `motocare-ai/`, configura **Root Directory = `motocare-ai`** en Vercel → Project Settings → Build and Deployment y asegúrate de que **Include source files outside of the Root Directory** esté habilitado si hace falta compartir configuración del repositorio. Usa Framework Preset **Next.js**, Build Command `npm run build`, Output Directory automático y Node.js 24.x o 22.x. No uses `.` como Output Directory: Next.js genera el artefacto de despliegue durante el build.
